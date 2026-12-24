@@ -12,6 +12,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
       - name: Prepare
+        env:
+          DISCORD_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
         run: |
           unzip -o NexusRPC.zip -d src
           curl -fL -o node.zip https://github.com/digidem/nodejs-mobile/releases/download/v24.18.0-0/nodejs-mobile-android-24.18.0-0.zip
@@ -20,6 +22,9 @@ jobs:
           mkdir -p $M/jniLibs/arm64-v8a $M/cpp/include $M/assets
           cp "$(find nm -name libnode.so -path '*arm64*' | head -1)" $M/jniLibs/arm64-v8a/
           cp -r "$(dirname "$(find nm -name node.h | head -1)")"/. $M/cpp/include/
+          node -e 'const fs=require("fs"),e=process.env;if(e.DISCORD_CLIENT_SECRET){const c={DISCORD_CLIENT_SECRET:e.DISCORD_CLIENT_SECRET};fs.writeFileSync("src/web/server.js","Object.assign(process.env,"+JSON.stringify(c)+");\n"+fs.readFileSync("src/web/server.js","utf8"))}'
+          mkdir -p $M/res/drawable
+          curl -fL -o $M/res/drawable/logo.png https://myimgs.org/storage/images/87001/1000048092.png
           (cd src/web && npm install --omit=dev --omit=optional --ignore-scripts && zip -qr ../app/src/main/assets/web.zip .)
       - run: gradle -p src assembleDebug
       - uses: actions/upload-artifact@v4
