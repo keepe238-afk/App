@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Prepare
+        run: |
+          unzip -o NexusRPC.zip -d src
+          curl -fL -o node.zip https://github.com/digidem/nodejs-mobile/releases/download/v24.18.0-0/nodejs-mobile-android-24.18.0-0.zip
+          unzip -q node.zip -d nm
+          M=src/app/src/main
+          mkdir -p $M/jniLibs/arm64-v8a $M/cpp/include $M/assets
+          cp "$(find nm -name libnode.so -path '*arm64*' | head -1)" $M/jniLibs/arm64-v8a/
+          cp -r "$(dirname "$(find nm -name node.h | head -1)")"/. $M/cpp/include/
+          (cd src/web && npm install --omit=dev --omit=optional --ignore-scripts && zip -qr ../app/src/main/assets/web.zip .)
+      - run: gradle -p src assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: NexusRPC-apk, path: src/app/build/outputs/apk/debug/app-debug.apk }
+        
