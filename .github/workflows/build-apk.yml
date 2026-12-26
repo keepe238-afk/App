@@ -26,7 +26,12 @@ jobs:
           cp -r "$(dirname "$(find nm -name node.h | head -1)")"/. $M/cpp/include/
           node -e 'const fs=require("fs"),e=process.env;if(e.DISCORD_CLIENT_SECRET){const c={DISCORD_CLIENT_SECRET:e.DISCORD_CLIENT_SECRET};fs.writeFileSync("src/web/server.js","Object.assign(process.env,"+JSON.stringify(c)+");\n"+fs.readFileSync("src/web/server.js","utf8"))}'
           mkdir -p $M/res/drawable
-          curl -fL -o $M/res/drawable/logo.png https://myimgs.org/storage/images/87001/1000048092.png
+          if curl -fsSL -o /tmp/logo.png https://myimgs.org/storage/images/87001/1000048092.png && [ -s /tmp/logo.png ]; then
+            mv /tmp/logo.png $M/res/drawable/logo.png
+            rm -f $M/res/drawable/logo.xml
+          else
+            echo "Logo download failed, using fallback icon"
+          fi
           (cd src/web && npm install --omit=dev --omit=optional --ignore-scripts && zip -qr ../app/src/main/assets/web.zip .)
       - run: gradle -p src assembleDebug
       - uses: actions/upload-artifact@v6
